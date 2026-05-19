@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Virtual JARVIS — Anaesthetics Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --color-bg: #0c0c0e;
+    --color-surface: #141416;
+    --color-surface-raised: #1c1c1f;
+    --color-border: rgba(255,255,255,0.06);
+    --color-border-hover: rgba(255,255,255,0.12);
+    --color-border-focus: rgba(6,182,212,0.4);
+    --color-text-primary: #f1f1f3;
+    --color-text-secondary: #8b8b9a;
+    --color-text-muted: #4a4a5a;
+    --color-accent: #06b6d4;
+    --color-accent-hover: #22d3ee;
+    --color-accent-subtle: rgba(6,182,212,0.1);
+    --color-success: #22c55e;
+    --color-warning: #f59e0b;
+    --color-danger: #ef4444;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* ── Sidebar ─────────────────────────────────────────── */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: #0d0d10;
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+  }
+
+  .sidebar-logo {
+    padding: 0 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sidebar-logo-mark {
+    width: 28px; height: 28px;
+    background: var(--color-accent);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #000;
+  }
+  .sidebar-logo-text {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+  .sidebar-logo-sub {
+    font-size: 10px; color: var(--color-text-muted); letter-spacing: 0.04em;
+    text-transform: uppercase; margin-top: 1px;
+  }
+
+  .sidebar-nav { flex: 1; padding: 0 10px; display: flex; flex-direction: column; gap: 2px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    color: var(--color-text-secondary);
+    cursor: pointer; transition: all 0.15s;
+    font-size: 13.5px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--color-surface-raised); color: var(--color-text-primary); }
+  .nav-item.active { background: var(--color-accent-subtle); color: var(--color-accent); }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    padding: 16px 18px 0;
+    border-top: 1px solid var(--color-border);
+    margin-top: auto;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: #fff; flex-shrink: 0;
+  }
+  .sidebar-user-name { font-size: 13px; color: var(--color-text-primary); font-weight: 500; }
+  .sidebar-user-role { font-size: 11px; color: var(--color-text-muted); }
+
+  /* ── Main ─────────────────────────────────────────────── */
+  .main {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  .topbar {
+    height: 52px; flex-shrink: 0;
+    border-bottom: 1px solid var(--color-border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    background: var(--color-bg);
+  }
+  .topbar-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--color-accent); color: #000; }
+  .btn-primary:hover { background: var(--color-accent-hover); }
+  .btn-ghost {
+    background: transparent; color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+  }
+  .btn-ghost:hover { border-color: var(--color-border-hover); color: var(--color-text-primary); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  .page-content {
+    flex: 1; overflow-y: auto; padding: 28px;
+    scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
+  }
+
+  /* ── Pages ────────────────────────────────────────────── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Cards ────────────────────────────────────────────── */
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: var(--color-border-hover); }
+
+  .card-title {
+    font-size: 12px; font-weight: 600; color: var(--color-text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px;
+  }
+
+  /* ── Dashboard ────────────────────────────────────────── */
+  .greeting { margin-bottom: 28px; }
+  .greeting h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .greeting p { color: var(--color-text-secondary); margin-top: 4px; font-size: 14px; }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 16px;
+  }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: span 3; }
+
+  /* ── Calendar today widget ────────────────────────────── */
+  .cal-event {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .cal-event:last-child { border-bottom: none; }
+  .cal-dot {
+    width: 3px; border-radius: 2px; align-self: stretch; flex-shrink: 0;
+    min-height: 36px;
+  }
+  .cal-event-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+  .cal-event-time { font-size: 12px; color: var(--color-text-muted); margin-top: 2px; }
+
+  /* ── Goals widget ─────────────────────────────────────── */
+  .goal-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--color-border);
+  }
+  .goal-row:last-child { border-bottom: none; }
+  .goal-label { flex: 1; font-size: 13px; }
+  .progress-bar {
+    width: 80px; height: 5px; background: var(--color-surface-raised);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--color-accent); }
+
+  /* ── Deadline widget ──────────────────────────────────── */
+  .deadline-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--color-border);
+  }
+  .deadline-row:last-child { border-bottom: none; }
+  .deadline-title { font-size: 13px; font-weight: 500; }
+  .deadline-sub { font-size: 11px; color: var(--color-text-muted); margin-top: 2px; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 9999px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-red { background: rgba(239,68,68,0.15); color: #ef4444; }
+  .badge-amber { background: rgba(245,158,11,0.15); color: #f59e0b; }
+  .badge-green { background: rgba(34,197,94,0.15); color: #22c55e; }
+  .badge-blue { background: var(--color-accent-subtle); color: var(--color-accent); }
+  .badge-muted { background: var(--color-surface-raised); color: var(--color-text-muted); }
+
+  /* ── AI Recommendation widget ─────────────────────────── */
+  .rec-preview {
+    font-size: 13px; line-height: 1.6; color: var(--color-text-secondary);
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rec-meta { font-size: 11px; color: var(--color-text-muted); margin-top: 10px; }
+
+  /* ── Quick diary ──────────────────────────────────────── */
+  .quick-diary {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px; border-radius: 8px;
+    background: var(--color-surface-raised);
+    color: var(--color-text-muted); font-size: 13px;
+    cursor: text; border: 1px solid var(--color-border);
+    transition: border-color 0.15s;
+  }
+  .quick-diary:hover { border-color: var(--color-accent); color: var(--color-text-secondary); }
+
+  /* ── Goals Page ───────────────────────────────────────── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--color-text-muted);
+  }
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+
+  .goal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px; padding: 16px 18px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .goal-card:hover { border-color: var(--color-border-hover); transform: scale(1.003); }
+  .goal-card.done { opacity: 0.5; }
+
+  .goal-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .goal-card-title { font-size: 14px; font-weight: 500; line-height: 1.4; }
+  .goal-desc { font-size: 12px; color: var(--color-text-muted); margin-bottom: 12px; line-height: 1.5; }
+  .milestone-bar { margin-top: 8px; }
+  .milestone-label { font-size: 11px; color: var(--color-text-muted); margin-bottom: 5px; }
+  .milestone-track { height: 4px; background: var(--color-surface-raised); border-radius: 2px; overflow: hidden; }
+  .milestone-fill { height: 100%; border-radius: 2px; }
+
+  /* ── Deadlines Page ───────────────────────────────────── */
+  .filter-row { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-pill {
+    padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--color-border); color: var(--color-text-secondary);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .filter-pill.active { background: var(--color-accent-subtle); color: var(--color-accent); border-color: var(--color-accent); }
+  .filter-pill:hover:not(.active) { border-color: var(--color-border-hover); color: var(--color-text-primary); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 10px 14px;
+    font-size: 11px; font-weight: 600; color: var(--color-text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--color-border);
+  }
+  td { padding: 13px 14px; border-bottom: 1px solid var(--color-border); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.01); }
+
+  .status-toggle {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+
+  /* ── Diary Page ───────────────────────────────────────── */
+  .diary-layout { display: flex; gap: 0; height: calc(100vh - 108px); }
+
+  .diary-list {
+    width: 260px; flex-shrink: 0;
+    border-right: 1px solid var(--color-border);
+    overflow-y: auto; padding: 12px;
+    scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
+  }
+
+  .diary-entry-item {
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    transition: background 0.12s; margin-bottom: 2px;
+  }
+  .diary-entry-item:hover { background: var(--color-surface-raised); }
+  .diary-entry-item.active { background: var(--color-accent-subtle); }
+  .dei-date { font-size: 11px; color: var(--color-text-muted); margin-bottom: 4px; }
+  .dei-preview { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dei-mood { font-size: 16px; }
+
+  .diary-editor { flex: 1; display: flex; flex-direction: column; padding: 20px 24px; overflow: hidden; }
+  .diary-editor-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .diary-date-label { font-size: 13px; color: var(--color-text-muted); }
+
+  .tiptap-toolbar {
+    display: flex; gap: 2px; padding: 6px 8px;
+    background: var(--color-surface-raised); border-radius: 8px 8px 0 0;
+    border: 1px solid var(--color-border); border-bottom: none;
+  }
+  .tiptap-btn {
+    width: 28px; height: 28px; border-radius: 5px; border: none;
+    background: transparent; color: var(--color-text-secondary);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.12s;
+  }
+  .tiptap-btn:hover { background: var(--color-border); color: var(--color-text-primary); }
+  .tiptap-sep { width: 1px; background: var(--color-border); margin: 4px 4px; }
+
+  .diary-text-area {
+    flex: 1; background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: 0 0 8px 8px; padding: 16px;
+    color: var(--color-text-primary); font-size: 14px; line-height: 1.7;
+    resize: none; outline: none; font-family: inherit;
+    scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
+  }
+  .diary-text-area:focus { border-color: var(--color-border-focus); }
+
+  .diary-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+  .mood-row { display: flex; gap: 6px; align-items: center; }
+  .mood-label { font-size: 12px; color: var(--color-text-muted); margin-right: 4px; }
+  .mood-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--color-border);
+    background: transparent; cursor: pointer; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.12s;
+  }
+  .mood-btn:hover, .mood-btn.active { border-color: var(--color-accent); background: var(--color-accent-subtle); }
+
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .tag-pill {
+    padding: 2px 10px; border-radius: 9999px; font-size: 11px;
+    background: var(--color-surface-raised); color: var(--color-text-secondary);
+    border: 1px solid var(--color-border);
+  }
+  .autosave { font-size: 11px; color: var(--color-text-muted); }
+
+  /* ── Recommendations Page ─────────────────────────────── */
+  .rec-card {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: 12px; padding: 20px 22px; margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  .rec-card:hover { border-color: var(--color-border-hover); }
+  .rec-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .rec-icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--color-accent-subtle); display: flex; align-items: center; justify-content: center;
+  }
+  .rec-card-title { font-size: 13px; font-weight: 600; }
+  .rec-card-ts { font-size: 11px; color: var(--color-text-muted); margin-left: auto; }
+  .rec-body { font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
+  .rec-feedback {
+    display: flex; gap: 8px; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+  .fb-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--color-border); background: transparent;
+    color: var(--color-text-secondary); cursor: pointer; transition: all 0.12s;
+  }
+  .fb-btn:hover { border-color: var(--color-border-hover); color: var(--color-text-primary); }
+  .fb-btn.helpful:hover { border-color: var(--color-success); color: var(--color-success); background: rgba(34,197,94,0.06); }
+  .fb-btn.not-helpful:hover { border-color: var(--color-danger); color: var(--color-danger); background: rgba(239,68,68,0.06); }
+
+  .generate-bar {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: 12px; padding: 20px 22px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .generate-hint { font-size: 13px; color: var(--color-text-secondary); }
+  .generate-hint span { display: block; font-size: 11px; color: var(--color-text-muted); margin-top: 3px; }
+
+  /* ── Calendar Page ────────────────────────────────────── */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cal-nav-btn {
+    width: 30px; height: 30px; border-radius: 7px; border: 1px solid var(--color-border);
+    background: transparent; color: var(--color-text-secondary);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    font-size: 13px; transition: all 0.12s;
+  }
+  .cal-nav-btn:hover { border-color: var(--color-border-hover); color: var(--color-text-primary); }
+
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .day-col { min-height: 360px; }
+  .day-label {
+    text-align: center; margin-bottom: 8px;
+    font-size: 11px; font-weight: 600; color: var(--color-text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .day-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500; margin: 0 auto 10px;
+    color: var(--color-text-secondary);
+  }
+  .day-num.today { background: var(--color-accent); color: #000; font-weight: 700; }
+
+  .cal-event-block {
+    padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
+    font-size: 11px; font-weight: 500; line-height: 1.3;
+    border-left: 2px solid;
+  }
+
+  /* ── Divider ──────────────────────────────────────────── */
+  .view-all {
+    font-size: 12px; color: var(--color-text-muted);
+    cursor: pointer; transition: color 0.12s;
+    text-decoration: none; display: inline-block;
+  }
+  .view-all:hover { color: var(--color-accent); }
+</style>
+</head>
+<body>
+
+<!-- ══ Sidebar ══════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-mark">J</div>
+    <div>
+      <div class="sidebar-logo-text">JARVIS</div>
+      <div class="sidebar-logo-sub">Anaesthetics</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="jvNav('dashboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="jvNav('goals', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
+      Goals
+    </div>
+    <div class="nav-item" onclick="jvNav('deadlines', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      Deadlines
+    </div>
+    <div class="nav-item" onclick="jvNav('diary', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      Diary
+    </div>
+    <div class="nav-item" onclick="jvNav('recommendations', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Recommendations
+    </div>
+    <div class="nav-item" onclick="jvNav('calendar', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Calendar
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="avatar">KR</div>
+    <div>
+      <div class="sidebar-user-name">Kyle Robson</div>
+      <div class="sidebar-user-role">Med Student · Y5</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ Main ════════════════════════════════════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Dashboard</span>
+    <div class="topbar-actions" id="topbar-actions">
+      <span style="font-size:12px;color:var(--color-text-muted);">Thu, 7 May 2026</span>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- ── Dashboard ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="greeting">
+        <h1>Good morning, Kyle ☀️</h1>
+        <p>Here's your overview for today — 3 events on the calendar and 1 deadline in the next 7 days.</p>
+      </div>
+
+      <div class="dashboard-grid">
+
+        <!-- Today's Calendar -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;">Today's Calendar</div>
+            <a class="view-all" onclick="jvNav('calendar', document.querySelector('[onclick*=calendar]'))">View all →</a>
+          </div>
+          <div class="cal-event">
+            <div class="cal-dot" style="background:#06b6d4;"></div>
+            <div>
+              <div class="cal-event-title">Anaesthetics Tutorial — VCGS</div>
+              <div class="cal-event-time">08:00 – 09:30</div>
+            </div>
+          </div>
+          <div class="cal-event">
+            <div class="cal-dot" style="background:#8b5cf6;"></div>
+            <div>
+              <div class="cal-event-title">Theatre List · Alfred Hospital</div>
+              <div class="cal-event-time">09:45 – 14:00</div>
+            </div>
+          </div>
+          <div class="cal-event">
+            <div class="cal-dot" style="background:#f59e0b;"></div>
+            <div>
+              <div class="cal-event-title">Study Block — ANZCA Primary MCQ</div>
+              <div class="cal-event-time">18:30 – 20:00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Goals Summary -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;">Goals</div>
+            <a class="view-all" onclick="jvNav('goals', document.querySelector('[onclick*=goals]'))">View all →</a>
+          </div>
+          <div class="goal-row">
+            <div style="font-size:11px;font-weight:600;color:var(--color-text-muted);width:50px;">Short</div>
+            <div class="goal-label">ANZCA Primary Exam</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:68%;"></div></div>
+            <div style="font-size:11px;color:var(--color-text-muted);">3/5</div>
+          </div>
+          <div class="goal-row">
+            <div style="font-size:11px;font-weight:600;color:var(--color-text-muted);width:50px;">Medium</div>
+            <div class="goal-label">Registrar Application</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--color-warning);"></div></div>
+            <div style="font-size:11px;color:var(--color-text-muted);">2/5</div>
+          </div>
+          <div class="goal-row">
+            <div style="font-size:11px;font-weight:600;color:var(--color-text-muted);width:50px;">Long</div>
+            <div class="goal-label">Fellowship — Cardiac</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:15%;background:var(--color-accent);"></div></div>
+            <div style="font-size:11px;color:var(--color-text-muted);">1/6</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            <span class="badge badge-blue">4 active</span>
+            <span class="badge badge-green">2 completed</span>
+            <span class="badge badge-muted">1 paused</span>
+          </div>
+        </div>
+
+        <!-- Latest Recommendation -->
+        <div class="card" style="grid-row: span 2;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;">AI Recommendation</div>
+            <span class="badge badge-blue">Latest</span>
+          </div>
+          <div class="rec-preview">
+            Your recent diary entries show strong engagement during hands-on theatre sessions but lower energy on study-only days. Given your ANZCA Primary MCQ exam is 8 days away and your airway management notes show a clear learning pattern in the mornings, consider front-loading your MCQ review to the 7–9am window before theatre. Your momentum data suggests 45-minute focused sessions outperform longer unbroken study blocks for you.
+          </div>
+          <div class="rec-meta">Generated today · Based on 14 diary entries, 4 goals, 3 deadlines</div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--color-border);display:flex;gap:6px;">
+            <button class="fb-btn helpful">👍 Helpful</button>
+            <button class="fb-btn not-helpful">👎 Not helpful</button>
+          </div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-ghost btn-sm" onclick="jvNav('recommendations', document.querySelector('[onclick*=recommendations]'))">View all recommendations →</button>
+          </div>
+        </div>
+
+        <!-- Upcoming Deadlines -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:0;">Upcoming Deadlines</div>
+            <a class="view-all" onclick="jvNav('deadlines', document.querySelector('[onclick*=deadlines]'))">View all →</a>
+          </div>
+          <div class="deadline-row">
+            <div>
+              <div class="deadline-title">ANZCA Primary MCQ</div>
+              <div class="deadline-sub">Exam · VCGS</div>
+            </div>
+            <span class="badge badge-red">8 days</span>
+          </div>
+          <div class="deadline-row">
+            <div>
+              <div class="deadline-title">ASM Abstract Submission</div>
+              <div class="deadline-sub">Academic · ANZCA</div>
+            </div>
+            <span class="badge badge-amber">12 days</span>
+          </div>
+          <div class="deadline-row">
+            <div>
+              <div class="deadline-title">Monash Registrar Application</div>
+              <div class="deadline-sub">Application · Monash Health</div>
+            </div>
+            <span class="badge badge-green">34 days</span>
+          </div>
+        </div>
+
+        <!-- Quick Diary -->
+        <div class="card">
+          <div class="card-title">Daily Diary</div>
+          <div class="quick-diary" onclick="jvNav('diary', document.querySelector('[onclick*=diary]'))">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Write today's entry…
+          </div>
+          <div style="margin-top:10px;font-size:11px;color:var(--color-text-muted);">
+            Last entry: Yesterday · 😌 Calm · 3 tags
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Goals ── -->
+    <div class="page" id="page-goals">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">Goals</h2>
+          <p style="color:var(--color-text-secondary);font-size:13px;margin-top:3px;">4 active &nbsp;·&nbsp; 2 completed &nbsp;·&nbsp; 1 paused</p>
+        </div>
+        <button class="btn btn-primary">+ New Goal</button>
+      </div>
+
+      <div class="section-header"><span class="section-label">Short-term</span></div>
+      <div class="goals-grid">
+        <div class="goal-card">
+          <div class="goal-card-header">
+            <div class="goal-card-title">ANZCA Primary MCQ Exam</div>
+            <span class="badge badge-blue">Active</span>
+          </div>
+          <div class="goal-desc">Pass all four components of the ANZCA Primary examination with focus on pharmacology and physiology.</div>
+          <div class="milestone-bar">
+            <div class="milestone-label">Milestones: 3 / 5</div>
+            <div class="milestone-track"><div class="milestone-fill" style="width:60%;background:var(--color-accent);"></div></div>
+          </div>
+        </div>
+        <div class="goal-card done">
+          <div class="goal-card-header">
+            <div class="goal-card-title">Complete Airway Management Rotation</div>
+            <span class="badge badge-green">Completed</span>
+          </div>
+          <div class="goal-desc">Complete 6-week Alfred Hospital airway rotation, log 40+ intubations, debrief with supervisor.</div>
+          <div class="milestone-bar">
+            <div class="milestone-label">Milestones: 4 / 4 ✓</div>
+            <div class="milestone-track"><div class="milestone-fill" style="width:100%;background:var(--color-success);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:8px;"><span class="section-label">Medium-term</span></div>
+      <div class="goals-grid">
+        <div class="goal-card">
+          <div class="goal-card-header">
+            <div class="goal-card-title">Anaesthetics Registrar Application — Monash</div>
+            <span class="badge badge-blue">Active</span>
+          </div>
+          <div class="goal-desc">Prepare and submit a competitive application for the Monash Health anaesthetics training program starting 2027.</div>
+          <div class="milestone-bar">
+            <div class="milestone-label">Milestones: 2 / 5</div>
+            <div class="milestone-track"><div class="milestone-fill" style="width:40%;background:var(--color-warning);"></div></div>
+          </div>
+        </div>
+        <div class="goal-card">
+          <div class="goal-card-header">
+            <div class="goal-card-title">Publish ASM Abstract</div>
+            <span class="badge badge-amber">In Progress</span>
+          </div>
+          <div class="goal-desc">Submit and present research abstract on regional anaesthesia outcomes at the ANZCA Annual Scientific Meeting.</div>
+          <div class="milestone-bar">
+            <div class="milestone-label">Milestones: 1 / 3</div>
+            <div class="milestone-track"><div class="milestone-fill" style="width:33%;background:var(--color-warning);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:8px;"><span class="section-label">Long-term</span></div>
+      <div class="goals-grid">
+        <div class="goal-card">
+          <div class="goal-card-header">
+            <div class="goal-card-title">Cardiac Anaesthesia Fellowship</div>
+            <span class="badge badge-muted">Planned</span>
+          </div>
+          <div class="goal-desc">Achieve advanced training in cardiac and thoracic anaesthesia. Target fellowship at Alfred or Royal Melbourne 2030–31.</div>
+          <div class="milestone-bar">
+            <div class="milestone-label">Milestones: 1 / 6</div>
+            <div class="milestone-track"><div class="milestone-fill" style="width:16%;background:var(--color-accent);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Deadlines ── -->
+    <div class="page" id="page-deadlines">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">Deadlines</h2>
+          <p style="color:var(--color-text-secondary);font-size:13px;margin-top:3px;">5 upcoming &nbsp;·&nbsp; 1 overdue &nbsp;·&nbsp; 3 completed</p>
+        </div>
+        <button class="btn btn-primary">+ New Deadline</button>
+      </div>
+      <div class="filter-row">
+        <div class="filter-pill active">All</div>
+        <div class="filter-pill">Exam</div>
+        <div class="filter-pill">Application</div>
+        <div class="filter-pill">Academic</div>
+        <div class="filter-pill">Admin</div>
+        <div class="filter-pill">Overdue</div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>Deadline</th>
+              <th>Category</th>
+              <th>Due</th>
+              <th>Countdown</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div style="font-weight:500;">ANZCA Primary MCQ</div>
+                <div style="font-size:11px;color:var(--color-text-muted);">Linked: ANZCA Primary MCQ Exam</div>
+              </td>
+              <td><span class="badge badge-blue">Exam</span></td>
+              <td style="color:var(--color-text-secondary);">15 May 2026</td>
+              <td><span class="badge badge-red">8 days</span></td>
+              <td><span class="status-toggle badge badge-blue">Upcoming</span></td>
+              <td style="text-align:right;"><button class="btn btn-ghost btn-sm">···</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">ASM Abstract Submission</div>
+                <div style="font-size:11px;color:var(--color-text-muted);">Linked: Publish ASM Abstract</div>
+              </td>
+              <td><span class="badge badge-muted">Academic</span></td>
+              <td style="color:var(--color-text-secondary);">19 May 2026</td>
+              <td><span class="badge badge-amber">12 days</span></td>
+              <td><span class="status-toggle badge badge-blue">Upcoming</span></td>
+              <td style="text-align:right;"><button class="btn btn-ghost btn-sm">···</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">Monash Registrar Application</div>
+                <div style="font-size:11px;color:var(--color-text-muted);">Linked: Registrar Application — Monash</div>
+              </td>
+              <td><span class="badge badge-muted">Application</span></td>
+              <td style="color:var(--color-text-secondary);">10 Jun 2026</td>
+              <td><span class="badge badge-green">34 days</span></td>
+              <td><span class="status-toggle badge badge-blue">Upcoming</span></td>
+              <td style="text-align:right;"><button class="btn btn-ghost btn-sm">···</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">Logbook Submission — Alfred Rotation</div>
+                <div style="font-size:11px;color:var(--color-text-muted);">No linked goal</div>
+              </td>
+              <td><span class="badge badge-muted">Admin</span></td>
+              <td style="color:var(--color-text-secondary);">30 Jun 2026</td>
+              <td><span class="badge badge-green">54 days</span></td>
+              <td><span class="status-toggle badge badge-amber">Submitted</span></td>
+              <td style="text-align:right;"><button class="btn btn-ghost btn-sm">···</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:500;">ANZCA Primary SAQ</div>
+                <div style="font-size:11px;color:var(--color-text-muted);">Linked: ANZCA Primary MCQ Exam</div>
+              </td>
+              <td><span class="badge badge-blue">Exam</span></td>
+              <td style="color:var(--color-text-secondary);">1 May 2026</td>
+              <td><span class="badge badge-muted">6 days ago</span></td>
+              <td><span class="status-toggle badge badge-green">Completed</span></td>
+              <td style="text-align:right;"><button class="btn btn-ghost btn-sm">···</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Diary ── -->
+    <div class="page" id="page-diary">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">Diary</h2>
+          <p style="color:var(--color-text-secondary);font-size:13px;margin-top:3px;">Your daily reflections and mood tracking</p>
+        </div>
+        <button class="btn btn-primary">+ New Entry</button>
+      </div>
+      <div class="diary-layout">
+        <div class="diary-list">
+          <div class="diary-entry-item active">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="dei-date">Today · Thu 7 May</div>
+              <div class="dei-mood">😌</div>
+            </div>
+            <div class="dei-preview">Long theatre day at Alfred — three RSIs, good feedback from consultant…</div>
+            <div style="margin-top:6px;display:flex;gap:4px;">
+              <span class="tag-pill">airway</span>
+              <span class="tag-pill">theatre</span>
+            </div>
+          </div>
+          <div class="diary-entry-item">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="dei-date">Wed 6 May</div>
+              <div class="dei-mood">😊</div>
+            </div>
+            <div class="dei-preview">Smashed through 60 MCQs — pharmacology section feeling solid now…</div>
+            <div style="margin-top:6px;display:flex;gap:4px;">
+              <span class="tag-pill">study</span>
+              <span class="tag-pill">primary</span>
+            </div>
+          </div>
+          <div class="diary-entry-item">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="dei-date">Tue 5 May</div>
+              <div class="dei-mood">😴</div>
+            </div>
+            <div class="dei-preview">Back-to-back 12 hour days catching up. Hard to focus on reading…</div>
+            <div style="margin-top:6px;display:flex;gap:4px;">
+              <span class="tag-pill">fatigue</span>
+            </div>
+          </div>
+          <div class="diary-entry-item">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="dei-date">Mon 4 May</div>
+              <div class="dei-mood">🤩</div>
+            </div>
+            <div class="dei-preview">First solo spinal anaesthetic today — consultant supervised but hands-off…</div>
+            <div style="margin-top:6px;display:flex;gap:4px;">
+              <span class="tag-pill">milestone</span>
+              <span class="tag-pill">theatre</span>
+              <span class="tag-pill">spinal</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="diary-editor">
+          <div class="diary-editor-header">
+            <div class="diary-date-label">Thursday, 7 May 2026</div>
+            <span class="autosave">✓ Draft saved 2 min ago</span>
+          </div>
+          <div class="tiptap-toolbar">
+            <button class="tiptap-btn" title="Bold"><b>B</b></button>
+            <button class="tiptap-btn" title="Italic"><i>I</i></button>
+            <button class="tiptap-btn" title="Underline"><u>U</u></button>
+            <div class="tiptap-sep"></div>
+            <button class="tiptap-btn" title="Heading">H2</button>
+            <button class="tiptap-btn" title="Bullet list">≡</button>
+            <button class="tiptap-btn" title="Numbered list">#</button>
+            <div class="tiptap-sep"></div>
+            <button class="tiptap-btn" title="Link">⌘K</button>
+          </div>
+          <textarea class="diary-text-area">Long theatre day at Alfred — three RSIs and two difficult airways managed. The consultant gave great feedback on my positioning. Spent the afternoon reviewing the upcoming MCQ syllabus gaps: cardiac pharmacology still needs work.
+
+Feeling reasonably calm despite the exam being so close. Need to keep the momentum up over the next week.</textarea>
+          <div class="diary-footer">
+            <div>
+              <div class="mood-row">
+                <span class="mood-label">Mood</span>
+                <button class="mood-btn" title="Exhausted">😴</button>
+                <button class="mood-btn" title="Low">😞</button>
+                <button class="mood-btn active" title="Okay">😌</button>
+                <button class="mood-btn" title="Good">😊</button>
+                <button class="mood-btn" title="Excellent">🤩</button>
+              </div>
+              <div class="tag-row" style="margin-top:10px;">
+                <span class="mood-label">Tags</span>
+                <span class="tag-pill">airway</span>
+                <span class="tag-pill">theatre</span>
+                <span class="tag-pill">primary</span>
+                <span style="font-size:11px;color:var(--color-accent);cursor:pointer;">+ add tag</span>
+              </div>
+            </div>
+            <button class="btn btn-primary">Save entry</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Recommendations ── -->
+    <div class="page" id="page-recommendations">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">AI Recommendations</h2>
+          <p style="color:var(--color-text-secondary);font-size:13px;margin-top:3px;">Personalised guidance synthesised from your diary, goals, and deadlines</p>
+        </div>
+      </div>
+
+      <div class="generate-bar">
+        <div>
+          <div class="generate-hint">Generate a new recommendation</div>
+          <span>Uses your last 14 diary entries, active goals, and upcoming deadlines</span>
+        </div>
+        <button class="btn btn-primary">✦ Generate</button>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-card-header">
+          <div class="rec-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          </div>
+          <div class="rec-card-title">Study Scheduling & Exam Approach</div>
+          <span class="badge badge-blue" style="margin-left:6px;">Latest</span>
+          <div class="rec-card-ts">Today, 06:14</div>
+        </div>
+        <div class="rec-body">
+          <p>Your recent diary entries show strong engagement during hands-on theatre sessions but lower energy on study-only days. Given your ANZCA Primary MCQ exam is <strong>8 days away</strong> and your airway management notes show a clear learning pattern in the mornings, consider front-loading your MCQ review to the 7–9am window before theatre.</p>
+          <br>
+          <p>Your momentum data suggests 45-minute focused sessions outperform longer unbroken study blocks. Prioritise cardiac pharmacology (flagged in two recent entries) and set a hard stop at 3 practice papers per session to avoid fatigue spiralling into the following day's performance.</p>
+          <br>
+          <p>The ASM abstract deadline (12 days) can realistically wait until after the 15th — a single focused 3-hour block post-exam should be enough to finalise the methods section given your existing notes.</p>
+        </div>
+        <div class="rec-feedback">
+          <button class="fb-btn helpful">👍 Helpful</button>
+          <button class="fb-btn not-helpful">👎 Not helpful</button>
+          <button class="fb-btn">↩ Dismiss</button>
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-card-header">
+          <div class="rec-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          </div>
+          <div class="rec-card-title">Wellbeing & Fatigue Management</div>
+          <div class="rec-card-ts">Yesterday, 19:42</div>
+        </div>
+        <div class="rec-body">
+          <p>You flagged fatigue in 3 of your last 7 entries and noted "hard to focus" on Tuesday. With a high-stakes exam approaching, managing sleep and recovery is as tactically important as study hours. Your diary shows you tend to log lower mood scores when sleep drops below ~7 hours.</p>
+          <br>
+          <p>Consider protecting the 10pm–6am window as a non-negotiable over the next 8 days. One rest afternoon built into the next week is likely to improve net retention vs. grinding through it.</p>
+        </div>
+        <div class="rec-feedback">
+          <button class="fb-btn helpful" style="color:var(--color-success);border-color:var(--color-success);background:rgba(34,197,94,0.06);">👍 Helpful</button>
+          <button class="fb-btn not-helpful" style="opacity:0.4;pointer-events:none;">👎 Not helpful</button>
+          <button class="fb-btn" style="opacity:0.4;pointer-events:none;">↩ Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Calendar ── -->
+    <div class="page" id="page-calendar">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:600;letter-spacing:-0.01em;">Calendar</h2>
+          <p style="color:var(--color-text-secondary);font-size:13px;margin-top:3px;">Google Calendar · Synced 4 min ago</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm">↺ Sync</button>
+          <button class="btn btn-ghost btn-sm">Month</button>
+          <button class="btn btn-ghost btn-sm" style="background:var(--color-accent-subtle);color:var(--color-accent);border-color:var(--color-accent);">Week</button>
+        </div>
+      </div>
+
+      <div class="cal-header">
+        <div style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">May 2026</div>
+        <div style="display:flex;gap:6px;">
+          <button class="cal-nav-btn">‹</button>
+          <button class="cal-nav-btn" style="padding:0 10px;width:auto;font-size:12px;">Today</button>
+          <button class="cal-nav-btn">›</button>
+        </div>
+      </div>
+
+      <div class="week-grid">
+        <div class="day-col">
+          <div class="day-label">Mon</div>
+          <div class="day-num">4</div>
+          <div class="cal-event-block" style="background:rgba(139,92,246,0.12);border-color:#8b5cf6;color:#a78bfa;">Theatre List · Alfred<br>07:00–14:00</div>
+          <div class="cal-event-block" style="background:rgba(6,182,212,0.1);border-color:#06b6d4;color:var(--color-accent);">Airway Masterclass<br>17:00–18:30</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Tue</div>
+          <div class="day-num">5</div>
+          <div class="cal-event-block" style="background:rgba(245,158,11,0.1);border-color:#f59e0b;color:#fbbf24;">Study Block — MCQ<br>09:00–12:00</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Wed</div>
+          <div class="day-num">6</div>
+          <div class="cal-event-block" style="background:rgba(245,158,11,0.1);border-color:#f59e0b;color:#fbbf24;">MCQ Practice Paper<br>08:00–10:00</div>
+          <div class="cal-event-block" style="background:rgba(139,92,246,0.12);border-color:#8b5cf6;color:#a78bfa;">Theatre · Alfred<br>10:30–16:00</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Thu</div>
+          <div class="day-num today">7</div>
+          <div class="cal-event-block" style="background:rgba(6,182,212,0.1);border-color:#06b6d4;color:var(--color-accent);">Anaesthetics Tutorial<br>08:00–09:30</div>
+          <div class="cal-event-block" style="background:rgba(139,92,246,0.12);border-color:#8b5cf6;color:#a78bfa;">Theatre List · Alfred<br>09:45–14:00</div>
+          <div class="cal-event-block" style="background:rgba(245,158,11,0.1);border-color:#f59e0b;color:#fbbf24;">Study Block — MCQ<br>18:30–20:00</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Fri</div>
+          <div class="day-num">8</div>
+          <div class="cal-event-block" style="background:rgba(245,158,11,0.1);border-color:#f59e0b;color:#fbbf24;">Practice Paper · Pharm<br>08:00–10:30</div>
+          <div class="cal-event-block" style="background:rgba(34,197,94,0.1);border-color:#22c55e;color:#4ade80;">Registrar Info Session<br>17:30–19:00</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Sat</div>
+          <div class="day-num">9</div>
+          <div class="cal-event-block" style="background:rgba(6,182,212,0.1);border-color:#06b6d4;color:var(--color-accent);">ANZCA Study Group<br>10:00–13:00</div>
+        </div>
+        <div class="day-col">
+          <div class="day-label">Sun</div>
+          <div class="day-num">10</div>
+          <div style="padding:10px 0;font-size:11px;color:var(--color-text-muted);text-align:center;">Rest day</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-content -->
+</main>
+
+<script>
+  function jvNav(pageId, navEl) {
+    // Switch pages
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+
+    // Update nav highlight
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (navEl) navEl.classList.add('active');
+
+    // Update topbar title
+    const titles = {
+      dashboard: 'Dashboard',
+      goals: 'Goals',
+      deadlines: 'Deadlines',
+      diary: 'Diary',
+      recommendations: 'AI Recommendations',
+      calendar: 'Calendar'
+    };
+    document.getElementById('topbar-title').textContent = titles[pageId] || pageId;
+
+    // Scroll to top
+    document.querySelector('.page-content').scrollTop = 0;
+  }
+
+  // Mood button toggle
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('.mood-row').querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Filter pills toggle
+  document.querySelectorAll('.filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      pill.closest('.filter-row').querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+
+  // Diary entry switching
+  document.querySelectorAll('.diary-entry-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.diary-entry-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>
